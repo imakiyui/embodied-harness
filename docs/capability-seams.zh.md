@@ -155,6 +155,23 @@ flowchart LR
   svc_fs["ctx.fs<br/>Filesystem provider seam"]
   pkg_fs_local["fs-local"]
   pkg_fs_observation_policy["fs-observation-policy"]
+  pkg_experimental_captwin_bridge["experimental-captwin-bridge"]
+  svc_captwin["ctx.captwin<br/>Captwin sidecar gateway"]
+  pkg_experimental_observation_captwin["experimental-observation-captwin"]
+  pkg_experimental_object_pose_captwin["experimental-object-pose-captwin"]
+  pkg_experimental_robot_captwin["experimental-robot-captwin"]
+  pkg_experimental_observation["experimental-observation"]
+  svc_observations["ctx.observations<br/>RGB observation store"]
+  pkg_experimental_observation_local["experimental-observation-local"]
+  pkg_experimental_tool_observation["experimental-tool-observation"]
+  pkg_experimental_tool_object_pose["experimental-tool-object-pose"]
+  pkg_experimental_object_pose_fixture["experimental-object-pose-fixture"]
+  pkg_experimental_object_pose["experimental-object-pose"]
+  svc_objectPose["ctx.objectPose<br/>Object-pose resolver seam"]
+  pkg_experimental_robot["experimental-robot"]
+  svc_robot["ctx.robot<br/>Semantic robot runtime"]
+  pkg_experimental_robot_mock["experimental-robot-mock"]
+  pkg_experimental_tool_robot["experimental-tool-robot"]
   pkg_compaction["compaction"]
   svc_compaction["ctx.compaction<br/>Compaction seam"]
   pkg_subagent["subagent"]
@@ -231,6 +248,16 @@ flowchart LR
   pkg_directory_picker_browse --> svc_directoryPicker
   pkg_directory_picker_native --> svc_directoryPicker
   pkg_e2b --> svc_e2b
+  pkg_experimental_captwin_bridge --> svc_captwin
+  pkg_experimental_object_pose --> svc_objectPose
+  pkg_experimental_object_pose_captwin --> svc_objectPose
+  pkg_experimental_object_pose_fixture --> svc_objectPose
+  pkg_experimental_observation --> svc_observations
+  pkg_experimental_observation_captwin --> svc_observations
+  pkg_experimental_observation_local --> svc_observations
+  pkg_experimental_robot --> svc_robot
+  pkg_experimental_robot_captwin --> svc_robot
+  pkg_experimental_robot_mock --> svc_robot
   pkg_file_reference --> svc_fileReferences
   pkg_file_reference_local --> svc_fileReferences
   pkg_fs --> svc_fs
@@ -321,6 +348,9 @@ flowchart LR
   svc_attachments --> pkg_host_runtime
   svc_attachments --> pkg_llm_pi_ai
   svc_authorization --> pkg_llm_pi_ai
+  svc_captwin --> pkg_experimental_object_pose_captwin
+  svc_captwin --> pkg_experimental_observation_captwin
+  svc_captwin --> pkg_experimental_robot_captwin
   svc_clientModules --> pkg_hmr
   svc_codeRuntime --> pkg_tools
   svc_compaction --> pkg_compaction_basic
@@ -344,6 +374,11 @@ flowchart LR
   svc_llm --> pkg_agent_loop
   svc_llm --> pkg_compaction_basic
   svc_lsp --> pkg_tool_lsp
+  svc_objectPose --> pkg_experimental_tool_object_pose
+  svc_observations --> pkg_experimental_object_pose_fixture
+  svc_observations --> pkg_experimental_tool_object_pose
+  svc_observations --> pkg_experimental_tool_observation
+  svc_robot --> pkg_experimental_tool_robot
   svc_sandbox --> pkg_bash_sandbox
   svc_sandbox --> pkg_terminal_bash
   svc_sandboxPolicy --> pkg_bash_sandbox
@@ -472,6 +507,10 @@ flowchart LR
 | `ctx.permissionPresets` | `core` | [`permission-presets`](../packages/interaction/permission-presets) | - | - | - | 面向用户的预设表（`workspace-write`／`danger-full-access`），将沙箱模式与审批策略选项组合在一起；一次切换会写入一个 `permission/preset` 事件，并贯通到两个选项事件。 |
 | `ctx.codeRuntime` | `seam` | [`code-runtime`](../packages/code-runtime/code-runtime) | `code-runtime-worker` | [`tools`](../packages/core/tools) | - | 使用 Host 提供的异步绑定运行一段由模型编写的程序；各后端采用不同的基础环境和语言（工具注册表在 Code Mode 下消费该服务）。 |
 | `ctx.fs` | `seam` | [`fs`](../packages/fs/fs) | [`fs-local`](../packages/fs/fs-local), [`fs-sandbox`](../packages/fs/fs-sandbox), [`fs-e2b`](../packages/e2b/fs-e2b) | [`tool-fs`](../packages/fs/tool-fs) | [`fs-observation-policy`](../packages/fs/fs-observation-policy) | tool-fs 通过 ctx.fs 执行读取／写入／编辑；fs-sandbox 按共享沙箱模式限制变更；fs-observation-policy 通过 fs/* 事件门禁贡献基于观测状态的检查。 |
+| `ctx.captwin` | `core` | [`experimental-captwin-bridge`](../packages/experimental/captwin-bridge) | - | [`experimental-observation-captwin`](../packages/experimental/observation-captwin), [`experimental-object-pose-captwin`](../packages/experimental/object-pose-captwin), [`experimental-robot-captwin`](../packages/experimental/robot-captwin) | - | One validated JSON-RPC client translates the separately started simulator into camera, privileged-pose, proprioception, and semantic-grasp operations used only by capability providers. |
+| `ctx.observations` | `seam` | [`experimental-observation`](../packages/experimental/observation) | [`experimental-observation-local`](../packages/experimental/observation-local), [`experimental-observation-captwin`](../packages/experimental/observation-captwin) | [`experimental-tool-observation`](../packages/experimental/tool-observation), [`experimental-tool-object-pose`](../packages/experimental/tool-object-pose), [`experimental-object-pose-fixture`](../packages/experimental/object-pose-fixture) | - | Providers persist RGB through attachments before `observation/committed`; model tools and object-pose estimators consume durable references instead of putting raw bytes in the session log. |
+| `ctx.objectPose` | `seam` | [`experimental-object-pose`](../packages/experimental/object-pose) | [`experimental-object-pose-fixture`](../packages/experimental/object-pose-fixture), [`experimental-object-pose-captwin`](../packages/experimental/object-pose-captwin) | [`experimental-tool-object-pose`](../packages/experimental/tool-object-pose) | - | Providers substitute privileged simulator ground truth or RGB estimation; tool-object-pose captures through `ctx.observations` when no reference is supplied and returns only structured pose data to the reasoner. |
+| `ctx.robot` | `seam` | [`experimental-robot`](../packages/experimental/robot) | [`experimental-robot-mock`](../packages/experimental/robot-mock), [`experimental-robot-captwin`](../packages/experimental/robot-captwin) | [`experimental-tool-robot`](../packages/experimental/tool-robot) | - | Providers hide controller-rate work behind semantic grasp and proprioception operations; tool-robot exposes outcomes without exposing hidden control steps. |
 | `ctx.compaction` | `seam` | [`compaction`](../packages/compaction/compaction) | [`compaction-basic`](../packages/compaction/compaction-basic) | [`compaction-basic`](../packages/compaction/compaction-basic) | - | 基础后端消费步骤后的压力事件和请求错误恢复事件；不存在面向模型的压缩工具。 |
 | `ctx.subagents` | `seam` | [`subagent`](../packages/subagent/subagent) | [`subagent-spawn-in-process`](../packages/subagent/subagent-spawn-in-process), [`subagent-fork-in-process`](../packages/subagent/subagent-fork-in-process), [`subagent-acp`](../packages/subagent/subagent-acp), [`subagent-codex`](../packages/subagent/subagent-codex), [`subagent-claude-code`](../packages/subagent/subagent-claude-code), [`subagent-dsh-sdk`](../packages/subagent/subagent-dsh-sdk) | [`tool-subagent`](../packages/subagent/tool-subagent), [`tool-subagent-control`](../packages/subagent/tool-subagent-control), [`tool-ralph`](../packages/workflow/tool-ralph) | - | 提供方实现传输；该服务还负责可选的、基于 Activation 的延续编排，tool-subagent 选择一次性或可延续委派，tool-subagent-control 传递后续消息，而 tool-ralph 要求一条全新的结构化输出路由。 |
 | `ctx.agentTeams` | `core` | `agent-team` | - | `tool-agent-team` | - | 负责隐式 Root roster、持久 peer mailbox、共享任务 DAG 与 continuable child 生命周期；tool-agent-team 提供作用域化模型策略和控制工具。 |

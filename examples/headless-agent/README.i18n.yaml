@@ -2,5 +2,5 @@
 # side as of the last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write examples/headless-agent/README.md
-README.md: 2f854924d4bfd2bf66b3d6f47433136098d7b762
-README.zh.md: 42fb521a8a059231481a9e46625d58d3140f7cde
+README.md: 7d42711e81dd34dde87d2b5dc53f26c43a4b9749
+README.zh.md: 13c9dd26421009c5d287591e95c1037869422353

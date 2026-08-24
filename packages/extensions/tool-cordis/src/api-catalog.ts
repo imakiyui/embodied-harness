@@ -502,6 +502,37 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'captwin',
+    summary: 'HTTP JSON-RPC gateway shared by the three Captwin capability providers.',
+    description: 'HTTP JSON-RPC gateway shared by the three Captwin capability providers.',
+    methods: [
+      {
+        signature: 'async cameraGrab(sensorId: string, signal?: AbortSignal): Promise<CaptwinRgbFrame>',
+        description: 'Capture one encoded RGB frame.',
+        parameters: [{ name: 'sensorId', description: 'sidecar camera identity.' }, { name: 'signal', description: 'optional operation cancellation.' }],
+        returns: 'validated PNG payload and frame metadata.',
+      },
+      {
+        signature: 'async locateObject(object: string, signal?: AbortSignal): Promise<CaptwinLocatedObject>',
+        description: 'Read one privileged object pose.',
+        parameters: [{ name: 'object', description: 'simulator object alias.' }, { name: 'signal', description: 'optional operation cancellation.' }],
+        returns: 'a validated pose or explicit unknown result.',
+      },
+      {
+        signature: 'async proprioception(signal?: AbortSignal): Promise<CaptwinProprioception>',
+        description: 'Read current joint positions.',
+        parameters: [{ name: 'signal', description: 'optional operation cancellation.' }],
+        returns: 'a validated joint-space sample.',
+      },
+      {
+        signature: 'async grasp(target: string, signal?: AbortSignal): Promise<CaptwinGraspResult>',
+        description: 'Run the simulator\'s semantic grasp.',
+        parameters: [{ name: 'target', description: 'simulator object alias.' }, { name: 'signal', description: 'optional operation cancellation.' }],
+        returns: 'the validated semantic outcome.',
+      },
+    ],
+  },
+  {
     key: 'clientModules',
     summary: 'The web plugin table service: incremental `dsh.client` scan + wire composition + bundle route + index injection rows.',
     description: 'The web plugin table service: incremental `dsh.client` scan + wire composition + bundle route + index injection rows. Construction runs the activation scan synchronously — a malformed declaration or missing bundle among the already-loaded entries aggregates into one loud throw (FAILED fiber; the boot activation audit reports it).',
@@ -1078,6 +1109,55 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'objectPose',
+    summary: 'Object-pose resolver.',
+    description: 'Object-pose resolver. One provider is mounted per composition.',
+    methods: [
+      {
+        signature: 'abstract readonly requiresRgb: boolean',
+        description: 'Whether locating an object requires an RGB attachment.',
+        parameters: [],
+      },
+      {
+        signature: 'abstract locate(request: LocateObjectRequest, signal?: AbortSignal): Promise<LocatedObject>',
+        description: 'Locate one named object.',
+        parameters: [{ name: 'request', description: 'object name and optional RGB observation.' }, { name: 'signal', description: 'optional cancellation for provider work.' }],
+        returns: 'the pose and whether it came from simulation or an estimator.',
+      },
+    ],
+  },
+  {
+    key: 'observations',
+    summary: 'Immutable RGB observation store.',
+    description: 'Immutable RGB observation store. Implementations commit attachments before session events.',
+    methods: [
+      {
+        signature: 'async commitRgb(session: Session, input: CommitRgbInput): Promise<RgbCommitted>',
+        description: 'Persist one RGB raster, then append `observation/committed`.',
+        parameters: [{ name: 'session', description: 'live session that will own the event.' }, { name: 'input', description: 'encoded bytes and sensor metadata.' }],
+        returns: 'the durable reference and event fields after the event commits.',
+      },
+      {
+        signature: 'abstract captureRgb(session: Session, request: CaptureRgbRequest): Promise<RgbCommitted>',
+        description: 'Read the mounted RGB source and commit one frame.',
+        parameters: [{ name: 'session', description: 'live session that will own the event.' }, { name: 'request', description: 'sensor to capture.' }],
+        returns: 'the durable reference after persist-before-event.',
+      },
+      {
+        signature: 'readRgb(ref: ImageAttachmentRef, signal?: AbortSignal): Promise<StoredImageAttachment>',
+        description: 'Verify one previously committed RGB attachment.',
+        parameters: [{ name: 'ref', description: 'reference from the session log.' }, { name: 'signal', description: 'optional cancellation.' }],
+        returns: 'verified bytes and the stored reference.',
+      },
+      {
+        signature: 'listRgb(session: Session): readonly RgbCommitted[]',
+        description: 'List RGB commits already recorded on one session.',
+        parameters: [{ name: 'session', description: 'session whose log is folded.' }],
+        returns: 'committed observations in log order.',
+      },
+    ],
+  },
+  {
     key: 'permissionPresets',
     summary: 'Owns the deployment\'s permission presets and their write path.',
     description: 'Owns the deployment\'s permission presets and their write path. Requires a confining `ctx.shell` executor and `ctx.approval`; unmatched knob values are reported as CUSTOM_PRESET, not an error.',
@@ -1131,6 +1211,25 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Select whether plan mode should be active. Between turns the method appends the change immediately because no in-turn pre-step will run until another prompt starts a turn. The open-turn fold is the idle signal: agent status stays `running` through post-turn checkpointing, when no further in-turn pre-step runs. During an open turn the selection remains pending until the next accepted in-turn pre-step. Repeated selection of the current or already-pending state is a no-op.',
         parameters: [{ name: 'agent', description: 'The agent to switch.' }, { name: 'active', description: 'Whether plan mode should be active.' }],
         returns: 'what happened: `committed` (logged now), `queued` (awaiting the next accepted in-turn pre-step), `cancelled` (an opposite pending selection was cleared; the logged state already matches), or `noop` (already in that state).',
+      },
+    ],
+  },
+  {
+    key: 'robot',
+    summary: 'Semantic robot runtime.',
+    description: 'Semantic robot runtime. Implementations hide servo-rate control.',
+    methods: [
+      {
+        signature: 'abstract proprioception(): Promise<Proprioception>',
+        description: 'Read the current joint-space snapshot.',
+        parameters: [],
+        returns: 'proprioception at this instant.',
+      },
+      {
+        signature: 'abstract executeGrasp(session: Session, request: GraspRequest, signal?: AbortSignal): Promise<GraspResult>',
+        description: 'Run one semantic grasp and append skill events after each physical phase.',
+        parameters: [{ name: 'session', description: 'live session that owns the skill events.' }, { name: 'request', description: 'object or affordance to grasp.' }, { name: 'signal', description: 'optional cancellation; abort rejects with `ROBOT_ABORTED`.' }],
+        returns: 'the semantic outcome after the skill ends.',
       },
     ],
   },
@@ -3022,6 +3121,26 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface CancelOptions {\n    keepInbox?: boolean | undefined;\n}',
   },
   {
+    name: 'CaptureRgbRequest',
+    declaration: 'export interface CaptureRgbRequest {\n    readonly sensorId: SensorId;\n}',
+  },
+  {
+    name: 'CaptwinGraspResult',
+    declaration: 'export interface CaptwinGraspResult {\n    readonly outcome: \'succeeded\' | \'failed\' | \'slip\';\n}',
+  },
+  {
+    name: 'CaptwinLocatedObject',
+    declaration: 'export type CaptwinLocatedObject = {\n    readonly object: string;\n    readonly x: number;\n    readonly y: number;\n    readonly z: number;\n    readonly qw: number;\n    readonly qx: number;\n    readonly qy: number;\n    readonly qz: number;\n} | {\n    readonly object: string;\n    readonly unknown: true;\n};',
+  },
+  {
+    name: 'CaptwinProprioception',
+    declaration: 'export interface CaptwinProprioception {\n    readonly joints: readonly number[];\n    readonly t: number;\n}',
+  },
+  {
+    name: 'CaptwinRgbFrame',
+    declaration: 'export interface CaptwinRgbFrame {\n    readonly pngBase64: string;\n    readonly width: number;\n    readonly height: number;\n    readonly sensorId: string;\n    readonly t: number;\n}',
+  },
+  {
     name: 'ClientResponse',
     declaration: 'export interface ClientResponse {\n    type: \'client-response\';\n    rpcId: RpcId;\n    result: RpcResult<unknown>;\n}',
   },
@@ -3088,6 +3207,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'CommandResult',
     declaration: 'export type CommandResult = {\n    readonly kind: \'success\';\n    readonly text?: string;\n    readonly sourceEventSeq?: number;\n} | {\n    readonly kind: \'error\';\n    readonly text: string;\n};',
+  },
+  {
+    name: 'CommitRgbInput',
+    declaration: 'export interface CommitRgbInput {\n    readonly sensorId: SensorId;\n    readonly frameId?: FrameId;\n    readonly data: Uint8Array;\n    readonly mediaType: ImageMediaType;\n    readonly name?: string;\n    readonly capturedAt?: number;\n}',
   },
   {
     name: 'CompactionAgentContext',
@@ -3358,6 +3481,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface FinishReasonMap {\n    \'stop\': {\n        kind: \'stop\';\n    };\n    \'tool-calls\': {\n        kind: \'tool-calls\';\n    };\n    \'max-tokens\': {\n        kind: \'max-tokens\';\n    };\n    \'aborted\': {\n        kind: \'aborted\';\n        failure: LlmFailure;\n    };\n    \'error\': {\n        kind: \'error\';\n        failure: LlmFailure;\n    };\n}',
   },
   {
+    name: 'FrameId',
+    declaration: 'export type FrameId = Branded<\'FrameId\'>;',
+  },
+  {
     name: 'FsDirEntry',
     declaration: 'export interface FsDirEntry {\n    name: string;\n    type: \'file\' | \'directory\' | \'other\';\n    target: FsTarget;\n    version?: FsVersion;\n    size?: number;\n}',
   },
@@ -3444,6 +3571,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'GrantRecord',
     declaration: 'export interface GrantRecord {\n    readonly kind: \'grant\';\n    readonly payload: unknown;\n}',
+  },
+  {
+    name: 'GraspOutcome',
+    declaration: 'export type GraspOutcome = \'succeeded\' | \'failed\' | \'slip\';',
+  },
+  {
+    name: 'GraspRequest',
+    declaration: 'export interface GraspRequest {\n    readonly target: string;\n}',
+  },
+  {
+    name: 'GraspResult',
+    declaration: 'export interface GraspResult {\n    readonly outcome: GraspOutcome;\n    readonly events: readonly SkillEvent[];\n}',
   },
   {
     name: 'ImageAttachmentLimits',
@@ -3650,6 +3789,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export class LlmRuntime extends Service {\n    constructor(ctx: Context);\n    registerAdapter(providers: string[], adapter: LlmAdapter): AdapterRegistrationHandle;\n    listProviders(): LlmProviderInfo[];\n    registerConfigurableProviders(entries: readonly LlmConfigurableProvider[]): DirectoryRegistrationHandle;\n    listConfigurableProviders(): LlmConfigurableProvider[];\n    registerModelDiscovery(settingsNs: string, discover: (request: LlmModelDiscoveryRequest) => Promise<readonly LlmDiscoveredModel[]>): () => void;\n    async discoverModels(settingsNs: string, request: LlmModelDiscoveryRequest): Promise<LlmDiscoveredModel[]>;\n    providerRetryPolicy(provider: string): ResolvedRetryPolicy;\n    async listModels(provider: string): Promise<LlmModelInfo[]>;\n    async resolveModelInfo(provider: string, model: string, signal?: AbortSignal): Promise<LlmResolvedModelInfo>;\n    async resolveCallConfig(config: LlmCallConfig, signal?: AbortSignal): Promise<LlmCallConfig>;\n    async prepareCall(config: LlmCallConfig, signal?: AbortSignal): Promise<PreparedLlmCall>;\n    stream(options: GenerateOptions): AsyncIterable<StreamChunk>;\n}',
   },
   {
+    name: 'LocatedObject',
+    declaration: 'export interface LocatedObject {\n    readonly object: string;\n    readonly pose: ObjectPose;\n    readonly source: ObjectPoseSource;\n}',
+  },
+  {
+    name: 'LocateObjectRequest',
+    declaration: 'export interface LocateObjectRequest {\n    readonly object: string;\n    readonly rgb?: ImageAttachmentRef;\n}',
+  },
+  {
     name: 'LspHover',
     declaration: 'export interface LspHover {\n    readonly contents: string;\n    readonly range?: LspRange;\n}',
   },
@@ -3802,6 +3949,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type ObjectJsonSchema = JsonSchemaNode & {\n    type: \'object\';\n};',
   },
   {
+    name: 'ObjectPose',
+    declaration: 'export interface ObjectPose {\n    readonly x: number;\n    readonly y: number;\n    readonly z: number;\n    readonly qw: number;\n    readonly qx: number;\n    readonly qy: number;\n    readonly qz: number;\n}',
+  },
+  {
+    name: 'ObjectPoseSource',
+    declaration: 'export type ObjectPoseSource = \'sim-gt\' | \'estimator\';',
+  },
+  {
     name: 'OneShotSubagentDescriptorData',
     declaration: 'export interface OneShotSubagentDescriptorData extends SubagentDescriptorBase {\n    readonly mode: \'one-shot\';\n    readonly label?: string;\n}',
   },
@@ -3880,6 +4035,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'PromptSection',
     declaration: 'export interface PromptSection {\n    readonly name: string;\n    readonly order: number;\n    readonly text: string | ((context: AssembleContext) => string);\n    readonly complete?: boolean;\n}',
+  },
+  {
+    name: 'Proprioception',
+    declaration: 'export interface Proprioception {\n    readonly joints: readonly number[];\n    readonly t: number;\n}',
   },
   {
     name: 'ProviderRequestId',
@@ -3968,6 +4127,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ResumeAgentOptions',
     declaration: 'export interface ResumeAgentOptions {\n    readonly resumeSessionId: SessionId;\n    readonly agentOptions?: AgentOptions;\n    readonly signal?: AbortSignal;\n    readonly setup?: AgentSetup;\n}',
+  },
+  {
+    name: 'RgbCommitted',
+    declaration: 'export interface RgbCommitted {\n    readonly sensorId: SensorId;\n    readonly frameId: FrameId;\n    readonly t: number;\n    readonly ref: ImageAttachmentRef;\n}',
   },
   {
     name: 'RpcError',
@@ -4068,6 +4231,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SendTeamMessageResult',
     declaration: 'export interface SendTeamMessageResult {\n    readonly messageId: TeamMessageId;\n    readonly status: \'accepted\' | \'queued\';\n}',
+  },
+  {
+    name: 'SensorId',
+    declaration: 'export type SensorId = Branded<\'SensorId\'>;',
   },
   {
     name: 'ServerResponse',
@@ -4380,6 +4547,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SkillDefinition',
     declaration: 'export interface SkillDefinition extends SkillSummary {\n    readonly content: string;\n    readonly path?: string;\n    readonly metadata?: Readonly<Record<string, unknown>>;\n}',
+  },
+  {
+    name: 'SkillEvent',
+    declaration: 'export interface SkillEvent {\n    readonly kind: SkillEventKind;\n    readonly skill: \'grasp\';\n    readonly target: string;\n    readonly outcome?: GraspOutcome;\n}',
+  },
+  {
+    name: 'SkillEventKind',
+    declaration: 'export type SkillEventKind = \'started\' | \'contact\' | \'slip\' | \'ended\';',
   },
   {
     name: 'SkillInvocationPolicy',

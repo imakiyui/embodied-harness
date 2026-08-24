@@ -38,6 +38,9 @@ This table connects model-visible tool names to the plugin package and service s
 | `@deepseek-ai/dsh-tool-subagent-report` | `report` | `ctx.subagents`, `ctx.systemPrompt`, `a live continuable in-process child Agent` | `tool/call`, `tool/result`, `a user-role message in the direct parent session` | - | Registered per continuable in-process child rather than globally, so this schema is visible only inside such a child and survives its global `toolFilter`. The same contribution installs the child-scoped `tool:report` prompt section, which this catalog does not render. The parent-facing `send_message` tool is installed independently. |
 | `@deepseek-ai/dsh-tool-jobs` | `job_kill`, `job_list`, `job_output` | `ctx.tools`, `ctx.jobs`, `ctx.systemPrompt` | `tool/call`, `tool/result`, `user/message via agent.inject() for background completion notices` | - | The kind-agnostic background-job controller: background bash commands, PTY sends, and subagents are read, listed, and killed through the same three tools. Loading the plugin attaches the controller that arms producers' `ctx.jobs.start()`. |
 | `@deepseek-ai/dsh-experimental-tool-agent-team` | `followup_task`, `interrupt_agent`, `list_agents`, `send_message`, `spawn_teammate`, `team_task_create`, `team_task_get`, `team_task_list`, `team_task_update`, `wait_agent` | `ctx.tools`, `ctx.systemPrompt`, `ctx.agentTeams`, `an exact live Team member Agent` | `tool/call`, `team/member`, `team/message/queued`, `team/message/delivered`, `team/task`, `tool/result` | - | All ten tools are scoped to implicit Team Leads and durable teammates. The shipped dsh-base bundle keeps the package disabled; the documented Agent Teams profile patch enables it while disabling the legacy continuable-child control names. |
+| `@deepseek-ai/dsh-experimental-tool-observation` | `inspect_rgb` | `ctx.tools`, `ctx.observations`, `ctx.attachments (image-tool registration)`, `ctx.llm + an image-capable route (image-tool execution)` | `tool/call`, `observation/committed`, `durable attachment (inspect_rgb)`, `tool/result` | - | Experimental RGB capture. The tool is not registered without ctx.attachments; execution refuses unless the exact routed model declares image input. Shipped profiles do not load this package. |
+| `@deepseek-ai/dsh-experimental-tool-robot` | `execute_grasp`, `get_proprioception` | `ctx.tools`, `ctx.robot`, `a calling Agent session for execute_grasp` | `tool/call`, `skill/started`, `skill/contact`, `skill/ended`, `tool/result` | - | Experimental semantic grasp and proprioception. Hidden controller steps are not part of the schema. Shipped profiles do not load this package. |
+| `@deepseek-ai/dsh-experimental-tool-object-pose` | `locate_object` | `ctx.tools`, `ctx.objectPose`, `ctx.observations`, `a calling Agent session when rgb is omitted` | `tool/call`, `observation/committed (when rgb is omitted)`, `durable attachment (when rgb is omitted)`, `tool/result` | - | Experimental locate_object. Without an RGB argument it captures a durable frame for the mounted provider and returns structured text, so a text-only reasoner never receives image content. The same schema is used with simulator and estimator providers. Shipped profiles do not load this package. |
 | `@deepseek-ai/dsh-tool-todo` | `todo_write` | `ctx.tools`, `owning Agent session` | `tool/call`, `todo/write`, `tool/result` | - | todo_write is session-owned state; UIs render the latest todo/write event as a checklist. `allowParallelInProgress` is required with no default, so the catalog states its choice: `true`, whose description invites several `in_progress` items. A deployment choosing `false` receives the same tool with a description asking for exactly one active task. |
 | `@deepseek-ai/dsh-tool-workflow` | `workflow` | `ctx.tools`, `ctx.workflowEngine`, `ctx.systemPrompt`, `a calling Agent (exec.agent parents the script children)` | `tool/call`, `tool/result` | - | - |
 | `@deepseek-ai/dsh-tool-web` | `web_fetch`, `web_search` | `ctx.tools`, `ctx.web`, `ctx.systemPrompt` | `tool/call`, `tool/result` | - | web_search and web_fetch keep provider selection behind ctx.web so model-visible schemas stay stable across backend swaps. |
@@ -2023,6 +2026,139 @@ Wait for the next teammate status, mailbox, or shared-task change after this cal
 Source: [`packages/experimental/tool-agent-team/src/index.ts`](../packages/experimental/tool-agent-team/src/index.ts)
 
 All ten tools are scoped to implicit Team Leads and durable teammates. The shipped dsh-base bundle keeps the package disabled; the documented Agent Teams profile patch enables it while disabling the legacy continuable-child control names.
+
+<a id="deepseek-aidsh-experimental-tool-observation"></a>
+
+## `@deepseek-ai/dsh-experimental-tool-observation`
+
+### `inspect_rgb`
+
+Capture one RGB frame from the mounted camera source, persist it as a durable attachment, and return the image itself. Use this instead of inventing pixel buffers. Requires the current model to accept image input.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "sensor_id": {
+      "type": "string",
+      "description": "Camera identity. Defaults to the mounted source default."
+    }
+  }
+}
+```
+
+Source: [`packages/experimental/tool-observation/src/index.ts`](../packages/experimental/tool-observation/src/index.ts)
+
+Experimental RGB capture. The tool is not registered without ctx.attachments; execution refuses unless the exact routed model declares image input. Shipped profiles do not load this package.
+
+<a id="deepseek-aidsh-experimental-tool-robot"></a>
+
+## `@deepseek-ai/dsh-experimental-tool-robot`
+
+### `execute_grasp`
+
+Run one semantic grasp on the mounted robot. The tool returns started/contact/slip/ended events only; it does not expose controller frequency or joint trajectories.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "target": {
+      "type": "string",
+      "description": "Object or affordance to grasp."
+    }
+  },
+  "required": [
+    "target"
+  ]
+}
+```
+
+Source: [`packages/experimental/tool-robot/src/index.ts`](../packages/experimental/tool-robot/src/index.ts)
+
+### `get_proprioception`
+
+Read the current joint-space snapshot from the mounted robot.
+
+```json
+{
+  "type": "object",
+  "properties": {}
+}
+```
+
+Source: [`packages/experimental/tool-robot/src/index.ts`](../packages/experimental/tool-robot/src/index.ts)
+
+Experimental semantic grasp and proprioception. Hidden controller steps are not part of the schema. Shipped profiles do not load this package.
+
+<a id="deepseek-aidsh-experimental-tool-object-pose"></a>
+
+## `@deepseek-ai/dsh-experimental-tool-object-pose`
+
+### `locate_object`
+
+Locate a named object and return its pose. The same tool works in simulation and on a robot; only the mounted pose provider changes. An RGB-consuming provider captures a durable frame when rgb is omitted, without adding image content to the model request.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "object": {
+      "type": "string",
+      "description": "Object name to locate."
+    },
+    "sensor_id": {
+      "type": "string",
+      "description": "Camera to capture when rgb is omitted. Defaults to the mounted observation source."
+    },
+    "rgb": {
+      "type": "object",
+      "description": "Optional RGB observation reference from inspect_rgb.",
+      "additionalProperties": false,
+      "properties": {
+        "attachmentId": {
+          "type": "string"
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": [
+            "image/png",
+            "image/jpeg",
+            "image/webp",
+            "image/gif"
+          ]
+        },
+        "bytes": {
+          "type": "integer"
+        },
+        "width": {
+          "type": "integer"
+        },
+        "height": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "attachmentId",
+        "mediaType",
+        "bytes",
+        "width",
+        "height"
+      ]
+    }
+  },
+  "required": [
+    "object"
+  ]
+}
+```
+
+Source: [`packages/experimental/tool-object-pose/src/index.ts`](../packages/experimental/tool-object-pose/src/index.ts)
+
+Experimental locate_object. Without an RGB argument it captures a durable frame for the mounted provider and returns structured text, so a text-only reasoner never receives image content. The same schema is used with simulator and estimator providers. Shipped profiles do not load this package.
 
 <a id="deepseek-aidsh-tool-todo"></a>
 

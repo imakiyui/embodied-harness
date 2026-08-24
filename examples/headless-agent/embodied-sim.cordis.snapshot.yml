@@ -1,0 +1,36 @@
+# Keyless embodied composition with privileged simulator pose.
+- id: base
+  name: '@deepseek-ai/cordis-plugin-include'
+  config:
+    path: ./cordis.yml
+    patches:
+      - id: llm-deepseek
+        name: '@deepseek-ai/dsh-llm-deepseek'
+        disabled: true
+      - insert:
+          - id: attachment-local
+            name: '@deepseek-ai/dsh-attachment-local'
+          - id: observation-local
+            name: '@deepseek-ai/dsh-experimental-observation-local'
+            config:
+              fixtureDir: ./fixtures
+              defaultSensorId: wrist-rgb
+          - id: tool-observation
+            name: '@deepseek-ai/dsh-experimental-tool-observation'
+          - id: robot-mock
+            name: '@deepseek-ai/dsh-experimental-robot-mock'
+            config:
+              outcome: succeeded
+              internalSteps: 3
+          - id: tool-robot
+            name: '@deepseek-ai/dsh-experimental-tool-robot'
+          - id: object-pose-fixture
+            name: '@deepseek-ai/dsh-experimental-object-pose-fixture'
+            config:
+              source: sim-gt
+              objects:
+                cup: { x: 0.1, y: 0.2, z: 0.3, qw: 1, qx: 0, qy: 0, qz: 0 }
+          - id: tool-object-pose
+            name: '@deepseek-ai/dsh-experimental-tool-object-pose'
+          - id: embodied-fixture-llm
+            name: './tests/fixtures/embodied/embodied-llm.mjs'

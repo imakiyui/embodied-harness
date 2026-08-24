@@ -302,6 +302,21 @@
       "source": "packages/schedule/schedule/src/types.ts"
     },
     {
+      "doc": "docs/subsystems/embodied.md",
+      "symbol": "RgbCommitted",
+      "source": "packages/experimental/observation/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/embodied.md",
+      "symbol": "GraspResult",
+      "source": "packages/experimental/robot/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/embodied.md",
+      "symbol": "LocatedObject",
+      "source": "packages/experimental/object-pose/src/types.ts"
+    },
+    {
       "doc": "docs/subsystems/agent-team.md",
       "symbol": "TeamMemberSnapshot",
       "source": "packages/experimental/agent-team/src/types.ts"

@@ -617,6 +617,98 @@ export interface Config {
 
 Source: [`packages/experimental/agent-team/src/types.ts:125`](../packages/experimental/agent-team/src/types.ts)
 
+<a id="deepseek-aidsh-experimental-captwin-bridge"></a>
+
+## `@deepseek-ai/dsh-experimental-captwin-bridge`
+
+```ts config-catalog
+/** Captwin JSON-RPC endpoint configuration. */
+export interface Config {
+  /** Base URL of the separately started sidecar. */
+  readonly endpoint: string
+  /** Existing simulator scene passed with every operation. */
+  readonly scene: string
+  /** Per-request timeout in milliseconds. */
+  readonly timeoutMs?: number
+}
+```
+
+Source: [`packages/experimental/captwin-bridge/src/index.ts:25`](../packages/experimental/captwin-bridge/src/index.ts)
+
+<a id="deepseek-aidsh-experimental-object-pose-fixture"></a>
+
+## `@deepseek-ai/dsh-experimental-object-pose-fixture`
+
+```ts config-catalog
+/** Fixture pose catalog configuration. */
+export interface Config {
+  /** Whether entries represent privileged ground truth or RGB estimates. */
+  readonly source: ObjectPoseSource
+  /** Object name to fixture pose. Missing names fail loud. */
+  readonly objects?: Record<string, ObjectPose>
+}
+```
+
+Depends on: [`ObjectPose`](../packages/experimental/object-pose/src/index.ts) · [`ObjectPoseSource`](../packages/experimental/object-pose/src/index.ts)
+
+Source: [`packages/experimental/object-pose-fixture/src/index.ts:28`](../packages/experimental/object-pose-fixture/src/index.ts)
+
+<a id="deepseek-aidsh-experimental-observation-captwin"></a>
+
+## `@deepseek-ai/dsh-experimental-observation-captwin`
+
+Requires: `attachments` · `captwin`
+
+```ts config-catalog
+/** Captwin camera provider configuration. */
+export interface Config {
+  /** Sensor identity used when the consumer omits one. */
+  readonly defaultSensorId?: string
+}
+```
+
+Source: [`packages/experimental/observation-captwin/src/index.ts:20`](../packages/experimental/observation-captwin/src/index.ts)
+
+<a id="deepseek-aidsh-experimental-observation-local"></a>
+
+## `@deepseek-ai/dsh-experimental-observation-local`
+
+Requires: `attachments`
+
+```ts config-catalog
+/** Local observation backend configuration. */
+export interface Config {
+  /** Directory of raster frames served by `captureRgb`, in filename order. */
+  readonly fixtureDir?: string
+  /** Sensor identity used when a caller omits one. */
+  readonly defaultSensorId?: string
+}
+```
+
+Source: [`packages/experimental/observation-local/src/index.ts:29`](../packages/experimental/observation-local/src/index.ts)
+
+<a id="deepseek-aidsh-experimental-robot-mock"></a>
+
+## `@deepseek-ai/dsh-experimental-robot-mock`
+
+```ts config-catalog
+/** Mock robot configuration. */
+export interface Config {
+  /** Joint positions reported by `proprioception`. */
+  readonly joints?: number[]
+  /** Hidden controller iterations; changing this does not change the tool schema. */
+  readonly internalSteps?: number
+  /** Delay in milliseconds between hidden iterations. */
+  readonly stepDelayMs?: number
+  /** Semantic outcome after hidden work. */
+  readonly outcome?: GraspOutcome
+}
+```
+
+Depends on: [`GraspOutcome`](../packages/experimental/robot/src/index.ts)
+
+Source: [`packages/experimental/robot-mock/src/index.ts:14`](../packages/experimental/robot-mock/src/index.ts)
+
 <a id="deepseek-aidsh-experimental-tool-agent-team"></a>
 
 ## `@deepseek-ai/dsh-experimental-tool-agent-team`
@@ -3267,6 +3359,11 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@deepseek-ai/dsh-command-goal` — requires `commands` · `goals` ([`packages/goal/command-goal/src/index.ts`](../packages/goal/command-goal/src/index.ts))
 - `@deepseek-ai/dsh-commands` ([`packages/interaction/commands/src/index.ts`](../packages/interaction/commands/src/index.ts))
 - `@deepseek-ai/dsh-cordis-client-runner` ([`packages/extensions/cordis-client-runner/src/index.ts`](../packages/extensions/cordis-client-runner/src/index.ts))
+- `@deepseek-ai/dsh-experimental-object-pose-captwin` — requires `captwin` ([`packages/experimental/object-pose-captwin/src/index.ts`](../packages/experimental/object-pose-captwin/src/index.ts))
+- `@deepseek-ai/dsh-experimental-robot-captwin` — requires `captwin` ([`packages/experimental/robot-captwin/src/index.ts`](../packages/experimental/robot-captwin/src/index.ts))
+- `@deepseek-ai/dsh-experimental-tool-object-pose` — requires `tools` ([`packages/experimental/tool-object-pose/src/index.ts`](../packages/experimental/tool-object-pose/src/index.ts))
+- `@deepseek-ai/dsh-experimental-tool-observation` — requires `tools` · `observations` ([`packages/experimental/tool-observation/src/index.ts`](../packages/experimental/tool-observation/src/index.ts))
+- `@deepseek-ai/dsh-experimental-tool-robot` — requires `tools` · `robot` ([`packages/experimental/tool-robot/src/index.ts`](../packages/experimental/tool-robot/src/index.ts))
 - `@deepseek-ai/dsh-fs-e2b` — requires `e2b` ([`packages/e2b/fs-e2b/src/index.ts`](../packages/e2b/fs-e2b/src/index.ts))
 - `@deepseek-ai/dsh-fs-observation-policy` ([`packages/fs/fs-observation-policy/src/index.ts`](../packages/fs/fs-observation-policy/src/index.ts))
 - `@deepseek-ai/dsh-goal-round-driver` — requires `agents` · `goals` · `sessions` ([`packages/goal/goal-round-driver/src/index.ts`](../packages/goal/goal-round-driver/src/index.ts))
@@ -3301,6 +3398,9 @@ Abstract service classes — a deployment loads a concrete implementation packag
 - `@deepseek-ai/dsh-code-runtime` — abstract `CodeRuntime` ([`packages/code-runtime/code-runtime/src/index.ts`](../packages/code-runtime/code-runtime/src/index.ts))
 - `@deepseek-ai/dsh-compaction` — abstract `CompactionEngine` ([`packages/compaction/compaction/src/index.ts`](../packages/compaction/compaction/src/index.ts))
 - `@deepseek-ai/dsh-credentials` — abstract `CredentialProvider` ([`packages/credentials/credentials/src/index.ts`](../packages/credentials/credentials/src/index.ts))
+- `@deepseek-ai/dsh-experimental-object-pose` — abstract `ObjectPoseResolver` ([`packages/experimental/object-pose/src/index.ts`](../packages/experimental/object-pose/src/index.ts))
+- `@deepseek-ai/dsh-experimental-observation` — abstract `ObservationStore` ([`packages/experimental/observation/src/index.ts`](../packages/experimental/observation/src/index.ts))
+- `@deepseek-ai/dsh-experimental-robot` — abstract `RobotRuntime` ([`packages/experimental/robot/src/index.ts`](../packages/experimental/robot/src/index.ts))
 - `@deepseek-ai/dsh-file-reference` — abstract `FileReferenceService` ([`packages/context/file-reference/src/index.ts`](../packages/context/file-reference/src/index.ts))
 - `@deepseek-ai/dsh-fs` — abstract `FileSystem` ([`packages/fs/fs/src/index.ts`](../packages/fs/fs/src/index.ts))
 - `@deepseek-ai/dsh-host-directory-picker` — abstract `DirectoryPicker` ([`packages/host/directory-picker/src/index.ts`](../packages/host/directory-picker/src/index.ts))

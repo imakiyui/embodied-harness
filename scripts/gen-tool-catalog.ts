@@ -60,6 +60,12 @@ import * as ToolSessionQuery from '@deepseek-ai/dsh-tool-session-query'
 import * as ToolTasks from '@deepseek-ai/dsh-tool-jobs'
 import type TeamService from '@deepseek-ai/dsh-experimental-agent-team'
 import * as ToolTeam from '@deepseek-ai/dsh-experimental-tool-agent-team'
+import LocalObservationStore from '@deepseek-ai/dsh-experimental-observation-local'
+import * as ToolObservation from '@deepseek-ai/dsh-experimental-tool-observation'
+import MockRobot from '@deepseek-ai/dsh-experimental-robot-mock'
+import * as ToolRobot from '@deepseek-ai/dsh-experimental-tool-robot'
+import FixtureObjectPose from '@deepseek-ai/dsh-experimental-object-pose-fixture'
+import * as ToolObjectPose from '@deepseek-ai/dsh-experimental-tool-object-pose'
 import * as ToolTodo from '@deepseek-ai/dsh-tool-todo'
 import * as ToolSubagent from '@deepseek-ai/dsh-tool-subagent'
 import * as ToolWeb from '@deepseek-ai/dsh-tool-web'
@@ -560,6 +566,48 @@ const TOOL_PACKAGES: ToolPackage[] = [
     scope: ctx => catalogChildScopes.get(ctx) as Agent,
     note:
       'All ten tools are scoped to implicit Team Leads and durable teammates. The shipped dsh-base bundle keeps the package disabled; the documented Agent Teams profile patch enables it while disabling the legacy continuable-child control names.',
+  },
+  {
+    pkg: '@deepseek-ai/dsh-experimental-tool-observation',
+    dir: 'tool-observation',
+    source: 'packages/experimental/tool-observation/src/index.ts',
+    requires: ['ctx.tools', 'ctx.observations', 'ctx.attachments (image-tool registration)', 'ctx.llm + an image-capable route (image-tool execution)'],
+    writes: ['tool/call', 'observation/committed', 'durable attachment (inspect_rgb)', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(CatalogAttachmentStore)
+      await ctx.plugin(LocalObservationStore)
+      await ctx.plugin(ToolObservation)
+    },
+    note:
+      'Experimental RGB capture. The tool is not registered without ctx.attachments; execution refuses unless the exact routed model declares image input. Shipped profiles do not load this package.',
+  },
+  {
+    pkg: '@deepseek-ai/dsh-experimental-tool-robot',
+    dir: 'tool-robot',
+    source: 'packages/experimental/tool-robot/src/index.ts',
+    requires: ['ctx.tools', 'ctx.robot', 'a calling Agent session for execute_grasp'],
+    writes: ['tool/call', 'skill/started', 'skill/contact', 'skill/ended', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(MockRobot)
+      await ctx.plugin(ToolRobot)
+    },
+    note:
+      'Experimental semantic grasp and proprioception. Hidden controller steps are not part of the schema. Shipped profiles do not load this package.',
+  },
+  {
+    pkg: '@deepseek-ai/dsh-experimental-tool-object-pose',
+    dir: 'tool-object-pose',
+    source: 'packages/experimental/tool-object-pose/src/index.ts',
+    requires: ['ctx.tools', 'ctx.objectPose', 'ctx.observations', 'a calling Agent session when rgb is omitted'],
+    writes: ['tool/call', 'observation/committed (when rgb is omitted)', 'durable attachment (when rgb is omitted)', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(CatalogAttachmentStore)
+      await ctx.plugin(LocalObservationStore)
+      await ctx.plugin(FixtureObjectPose, { source: 'sim-gt', objects: {} })
+      await ctx.plugin(ToolObjectPose)
+    },
+    note:
+      'Experimental locate_object. Without an RGB argument it captures a durable frame for the mounted provider and returns structured text, so a text-only reasoner never receives image content. The same schema is used with simulator and estimator providers. Shipped profiles do not load this package.',
   },
   {
     pkg: '@deepseek-ai/dsh-tool-todo',

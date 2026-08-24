@@ -153,6 +153,23 @@ flowchart LR
   svc_fs["ctx.fs<br/>Filesystem provider seam"]
   pkg_fs_local["fs-local"]
   pkg_fs_observation_policy["fs-observation-policy"]
+  pkg_experimental_captwin_bridge["experimental-captwin-bridge"]
+  svc_captwin["ctx.captwin<br/>Captwin sidecar gateway"]
+  pkg_experimental_observation_captwin["experimental-observation-captwin"]
+  pkg_experimental_object_pose_captwin["experimental-object-pose-captwin"]
+  pkg_experimental_robot_captwin["experimental-robot-captwin"]
+  pkg_experimental_observation["experimental-observation"]
+  svc_observations["ctx.observations<br/>RGB observation store"]
+  pkg_experimental_observation_local["experimental-observation-local"]
+  pkg_experimental_tool_observation["experimental-tool-observation"]
+  pkg_experimental_tool_object_pose["experimental-tool-object-pose"]
+  pkg_experimental_object_pose_fixture["experimental-object-pose-fixture"]
+  pkg_experimental_object_pose["experimental-object-pose"]
+  svc_objectPose["ctx.objectPose<br/>Object-pose resolver seam"]
+  pkg_experimental_robot["experimental-robot"]
+  svc_robot["ctx.robot<br/>Semantic robot runtime"]
+  pkg_experimental_robot_mock["experimental-robot-mock"]
+  pkg_experimental_tool_robot["experimental-tool-robot"]
   pkg_compaction["compaction"]
   svc_compaction["ctx.compaction<br/>Compaction seam"]
   pkg_subagent["subagent"]
@@ -229,6 +246,16 @@ flowchart LR
   pkg_directory_picker_browse --> svc_directoryPicker
   pkg_directory_picker_native --> svc_directoryPicker
   pkg_e2b --> svc_e2b
+  pkg_experimental_captwin_bridge --> svc_captwin
+  pkg_experimental_object_pose --> svc_objectPose
+  pkg_experimental_object_pose_captwin --> svc_objectPose
+  pkg_experimental_object_pose_fixture --> svc_objectPose
+  pkg_experimental_observation --> svc_observations
+  pkg_experimental_observation_captwin --> svc_observations
+  pkg_experimental_observation_local --> svc_observations
+  pkg_experimental_robot --> svc_robot
+  pkg_experimental_robot_captwin --> svc_robot
+  pkg_experimental_robot_mock --> svc_robot
   pkg_file_reference --> svc_fileReferences
   pkg_file_reference_local --> svc_fileReferences
   pkg_fs --> svc_fs
@@ -319,6 +346,9 @@ flowchart LR
   svc_attachments --> pkg_host_runtime
   svc_attachments --> pkg_llm_pi_ai
   svc_authorization --> pkg_llm_pi_ai
+  svc_captwin --> pkg_experimental_object_pose_captwin
+  svc_captwin --> pkg_experimental_observation_captwin
+  svc_captwin --> pkg_experimental_robot_captwin
   svc_clientModules --> pkg_hmr
   svc_codeRuntime --> pkg_tools
   svc_compaction --> pkg_compaction_basic
@@ -342,6 +372,11 @@ flowchart LR
   svc_llm --> pkg_agent_loop
   svc_llm --> pkg_compaction_basic
   svc_lsp --> pkg_tool_lsp
+  svc_objectPose --> pkg_experimental_tool_object_pose
+  svc_observations --> pkg_experimental_object_pose_fixture
+  svc_observations --> pkg_experimental_tool_object_pose
+  svc_observations --> pkg_experimental_tool_observation
+  svc_robot --> pkg_experimental_tool_robot
   svc_sandbox --> pkg_bash_sandbox
   svc_sandbox --> pkg_terminal_bash
   svc_sandboxPolicy --> pkg_bash_sandbox
@@ -470,6 +505,10 @@ flowchart LR
 | `ctx.permissionPresets` | `core` | [`permission-presets`](../packages/interaction/permission-presets) | - | - | - | User-facing preset table (`workspace-write`/`danger-full-access`) bundling the sandbox-mode and approval-policy knobs; a switch writes one `permission/preset` event through to both knob events. |
 | `ctx.codeRuntime` | `seam` | [`code-runtime`](../packages/code-runtime/code-runtime) | `code-runtime-worker` | [`tools`](../packages/core/tools) | - | Runs one model-written program against host-provided async bindings; backends differ by substrate and language (the tool registry consumes it for Code Mode). |
 | `ctx.fs` | `seam` | [`fs`](../packages/fs/fs) | [`fs-local`](../packages/fs/fs-local), [`fs-sandbox`](../packages/fs/fs-sandbox), [`fs-e2b`](../packages/e2b/fs-e2b) | [`tool-fs`](../packages/fs/tool-fs) | [`fs-observation-policy`](../packages/fs/fs-observation-policy) | tool-fs executes read/write/edit through ctx.fs; fs-sandbox fences mutations by the shared sandbox mode; fs-observation-policy contributes observed-state checks through the fs/* event gate. |
+| `ctx.captwin` | `core` | [`experimental-captwin-bridge`](../packages/experimental/captwin-bridge) | - | [`experimental-observation-captwin`](../packages/experimental/observation-captwin), [`experimental-object-pose-captwin`](../packages/experimental/object-pose-captwin), [`experimental-robot-captwin`](../packages/experimental/robot-captwin) | - | One validated JSON-RPC client translates the separately started simulator into camera, privileged-pose, proprioception, and semantic-grasp operations used only by capability providers. |
+| `ctx.observations` | `seam` | [`experimental-observation`](../packages/experimental/observation) | [`experimental-observation-local`](../packages/experimental/observation-local), [`experimental-observation-captwin`](../packages/experimental/observation-captwin) | [`experimental-tool-observation`](../packages/experimental/tool-observation), [`experimental-tool-object-pose`](../packages/experimental/tool-object-pose), [`experimental-object-pose-fixture`](../packages/experimental/object-pose-fixture) | - | Providers persist RGB through attachments before `observation/committed`; model tools and object-pose estimators consume durable references instead of putting raw bytes in the session log. |
+| `ctx.objectPose` | `seam` | [`experimental-object-pose`](../packages/experimental/object-pose) | [`experimental-object-pose-fixture`](../packages/experimental/object-pose-fixture), [`experimental-object-pose-captwin`](../packages/experimental/object-pose-captwin) | [`experimental-tool-object-pose`](../packages/experimental/tool-object-pose) | - | Providers substitute privileged simulator ground truth or RGB estimation; tool-object-pose captures through `ctx.observations` when no reference is supplied and returns only structured pose data to the reasoner. |
+| `ctx.robot` | `seam` | [`experimental-robot`](../packages/experimental/robot) | [`experimental-robot-mock`](../packages/experimental/robot-mock), [`experimental-robot-captwin`](../packages/experimental/robot-captwin) | [`experimental-tool-robot`](../packages/experimental/tool-robot) | - | Providers hide controller-rate work behind semantic grasp and proprioception operations; tool-robot exposes outcomes without exposing hidden control steps. |
 | `ctx.compaction` | `seam` | [`compaction`](../packages/compaction/compaction) | [`compaction-basic`](../packages/compaction/compaction-basic) | [`compaction-basic`](../packages/compaction/compaction-basic) | - | The basic backend consumes post-step pressure and request-error recovery events; there is no model-facing compact tool. |
 | `ctx.subagents` | `seam` | [`subagent`](../packages/subagent/subagent) | [`subagent-spawn-in-process`](../packages/subagent/subagent-spawn-in-process), [`subagent-fork-in-process`](../packages/subagent/subagent-fork-in-process), [`subagent-acp`](../packages/subagent/subagent-acp), [`subagent-codex`](../packages/subagent/subagent-codex), [`subagent-claude-code`](../packages/subagent/subagent-claude-code), [`subagent-dsh-sdk`](../packages/subagent/subagent-dsh-sdk) | [`tool-subagent`](../packages/subagent/tool-subagent), [`tool-subagent-control`](../packages/subagent/tool-subagent-control), [`tool-ralph`](../packages/workflow/tool-ralph) | - | Providers implement transports; the service also owns optional Activation-based continuation orchestration, tool-subagent selects one-shot or continuable delegation, tool-subagent-control delivers follow-ups, and tool-ralph requires one fresh structured-output route. |
 | `ctx.agentTeams` | `core` | `agent-team` | - | `tool-agent-team` | - | Owns the implicit-root roster, durable peer mailbox, shared task DAG, and continuable-child lifecycle; tool-agent-team contributes the scoped model policy and controls. |

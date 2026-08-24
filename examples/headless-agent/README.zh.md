@@ -17,6 +17,28 @@ pnpm dsh --profile headless "fix the failing test in this workspace"
 
 快照套件通过 [`tests/fixtures/headless-driver.ts`](tests/fixtures/headless-driver.ts) 运行本目录的配置。这个未导出且仅供测试使用的进程会在结果记录之前，以 JSONL 发出规范会话事件。该事件流属于测试基础设施，不是受支持的 CLI（命令行界面）输出格式。子会话只通过父会话的工具事件和结果对外显示。
 
+## Embodied Harness
+
+[`embodied.cordis.yml`](embodied.cordis.yml) 将 DeepSeek 与 `inspect_rgb`、`locate_object`、`execute_grasp` 和 `get_proprioception` 组合起来。它不挂载 coding 或 delegation 工具。`CAPTWIN_URL` 和 `CAPTWIN_SCENE` 选择一个运行中的 RoboTwin sidecar；变量缺失、端点不可达或 scene 不匹配时，加载会失败。
+
+```sh
+export CAPTWIN_URL=http://127.0.0.1:8765
+export CAPTWIN_SCENE=place_empty_cup
+export ROBOTWIN_ROOT=/path/to/RoboTwin
+export ROBOTWIN_PYTHON=/path/to/robotwin/python
+"$ROBOTWIN_PYTHON" examples/robotwin-sidecar/server.py \
+  --root "$ROBOTWIN_ROOT" \
+  --scene "$CAPTWIN_SCENE" \
+  --task-config captwin_native_1 \
+  --seed 0 \
+  --sidecar-config examples/robotwin-sidecar/place_empty_cup.yml
+# other terminal
+node examples/headless-agent/embodied-run.mjs \
+  "Locate and grasp the cup."
+```
+
+`captwin` 名称指本仓库的 JSON-RPC bridge；用户只需安装 RoboTwin，无需安装独立的 CapTwin 包。[`embodied-sim.cordis.snapshot.yml`](embodied-sim.cordis.snapshot.yml)提供无 key fixture 组合。
+
 ## E2B POC overlay
 
 [`e2b.cordis.yml`](e2b.cordis.yml) 使用一个共享 E2B 沙箱替换本地文件系统与子进程提供方，同时保留 `dsh-bash-local` 和相同的面向模型工具。请在 git 忽略的根目录 `.env` 中，将 `E2B_API_KEY` 与 `DEEPSEEK_API_KEY` 放在一起，然后运行凭据门控的实机组合测试；它在同一个沙箱中驱动 FS、Bash、PTY 和 LSP，并证明沙箱最终被删除：

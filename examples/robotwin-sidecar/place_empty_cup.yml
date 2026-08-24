@@ -1,0 +1,17 @@
+# Scene mapping for RoboTwin place_empty_cup. Harness sensor ids stay on the left.
+sensors:
+  wrist-rgb: right_camera
+  left-wrist-rgb: left_camera
+  right-wrist-rgb: right_camera
+  head-rgb: head_camera
+  observer-rgb: observer_camera
+objects:
+  cup:
+    left: 2
+    right: 0
+grasp:
+  pre_grasp_m: 0.1
+  lift_m: 0.08
+  success_lift_m: 0.04
+  prepare_gripper_pos: 0.6
+  gripper_pos: 0.0

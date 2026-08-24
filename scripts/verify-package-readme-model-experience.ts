@@ -42,6 +42,16 @@ const NO_MODEL_EXPERIENCE_SECTION: Readonly<Record<string, string>> = {
  * blocks. A package moves on or off this list with its context behavior.
  */
 const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
+  'packages/experimental/captwin-bridge': { kind: 'indirect', reason: 'The bridge delegates model rendering to the observation, object-pose, and robot Consumers.' },
+  'packages/experimental/observation': { kind: 'indirect', reason: 'The observation seam delegates model rendering to dsh-experimental-tool-observation.' },
+  'packages/experimental/observation-captwin': { kind: 'indirect', reason: 'The Captwin observation provider delegates model rendering to dsh-experimental-tool-observation.' },
+  'packages/experimental/observation-local': { kind: 'indirect', reason: 'The local observation provider delegates model rendering to dsh-experimental-tool-observation.' },
+  'packages/experimental/robot': { kind: 'indirect', reason: 'The robot seam delegates model rendering to dsh-experimental-tool-robot.' },
+  'packages/experimental/robot-captwin': { kind: 'indirect', reason: 'The Captwin robot provider delegates model rendering to dsh-experimental-tool-robot.' },
+  'packages/experimental/robot-mock': { kind: 'indirect', reason: 'The mock robot provider delegates model rendering to dsh-experimental-tool-robot.' },
+  'packages/experimental/object-pose': { kind: 'indirect', reason: 'The object-pose seam delegates model rendering to dsh-experimental-tool-object-pose.' },
+  'packages/experimental/object-pose-captwin': { kind: 'indirect', reason: 'The Captwin pose provider delegates model rendering to dsh-experimental-tool-object-pose.' },
+  'packages/experimental/object-pose-fixture': { kind: 'indirect', reason: 'The fixture pose provider delegates model rendering to dsh-experimental-tool-object-pose.' },
   'packages/attachment/attachment': { kind: 'indirect', reason: 'The storage seam delegates model request rendering to provider adapters.' },
   'packages/attachment/attachment-local': { kind: 'indirect', reason: 'The local backend delegates model request rendering to provider adapters.' },
   'packages/shell/shell': { kind: 'indirect', reason: 'The service interface delegates all model rendering to dsh-tool-bash.' },

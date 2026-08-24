@@ -1,80 +1,108 @@
-# DeepSeek Harness
+# Embodied Harness
 
 [English](README.md) | 中文
 
-DeepSeek Harness（`dsh`）是由 [DeepSeek AI](https://deepseek.com) 开发的开源 agent harness（智能体框架）。
+[主页](https://yanming03.github.io/content/blogs/embodied-harness/) · [架构](docs/subsystems/embodied.zh.md) · [包列表](packages/experimental/README.zh.md)
 
-它采用**一切皆插件**的架构，并由 [Cordis](https://github.com/cordiverse/cordis) 驱动，其设计参见论文 [_A Programming Paradigm for Spatiotemporal Composability_](https://github.com/cordiverse/paper)。
+Embodied Harness 是面向机器人任务的插件化 agent harness（智能体框架）。它向模型提供少量语义工具，并将仿真器 API、感知实现和控制循环放在可替换的 Provider 中。
 
-## 开发者预览
+## 特性
 
-DeepSeek Harness 目前处于 _开发者预览_ 阶段，正在快速迭代。**未来将出现破坏兼容性的变更。**
+- **语义机器人工具** — `inspect_rgb`、`locate_object`、`execute_grasp` 和 `get_proprioception` 暴露任务级操作，而不是仿真器内部接口。
+- **可替换世界** — 同一套工具 schema 可以连接本地 fixture、仿真真值或实时 RoboTwin 进程。
+- **引用大小的历史记录** — RGB 字节保存在 attachment 中；session event 只保留引用和语义结果，不保存 base64 载荷或控制器轨迹。
+- **RoboTwin 集成** — 一个小型 Python sidecar 将 RoboTwin 的相机、位姿、本体感知和抓取操作转换为 JSON-RPC。
+- **明确失败** — Provider 缺失、端点不可达或 scene 不匹配时，运行会在模型收到误导性结果前停止。
 
-<a id="run"></a>
+## 设计思想
 
-## 运行
+面向模型的层保持稳定，由 Provider 替换物理世界：
 
-### 通过 `npm` 运行
-
-安装 `Node.js`，然后运行：
-
-```sh
-npx @deepseek-ai/dsh web
+```text
+task -> semantic tools -> capability services -> provider
+                                                 |-- local fixture
+                                                 `-- RoboTwin sidecar -> RoboTwin
 ```
 
-该命令默认会在 `http://127.0.0.1:3080` 启动 Web UI，本机启动时还会用默认浏览器打开页面。通过 SSH 启动时只打印宿主机 URL，因为本地转发地址由 SSH 客户端或编辑器持有。传入 `--no-open` 可仅运行服务器而不打开浏览器。详见 [Web UI 指南](docs/user/guide/index.zh.md)。
+Agent 在观测、物体和技能粒度上推理。相机访问、`get_pose`、抓取规划和控制器频率的步骤留在 Provider 内部。Embodied Harness 基于 vendored [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 插件架构扩展，不把其 agent loop（智能体循环）变成机器人控制循环。
+
+## 安装
 
 <a id="run-from-source"></a>
 
 ### 从源码运行
 
-如需从仓库源码运行：
+请安装 Node.js `^22.19.0` 或 `>=24.0.0`，然后克隆并构建仓库：
 
 ```sh
-git clone https://github.com/deepseek-ai/deepseek-harness.git
-cd deepseek-harness
+git clone https://github.com/Tsunami-kun/embodied_harness.git
+cd embodied_harness
+npm install --global pnpm@11.7.0
 pnpm install
 pnpm run build
+```
+
+<a id="run"></a>
+
+## 运行
+
+从仓库 checkout 启动继承自 DeepSeek Harness 的 Web UI：
+
+```sh
 pnpm dsh web
 ```
 
-`pnpm run build` 会准备仓库产物。`pnpm dsh web` 会直接使用这些已构建产物，不会重新构建。
+## Demo
 
-## 社区与支持
+### 无 key fixture
 
-- 欢迎通过 [GitHub Discussions](https://github.com/deepseek-ai/deepseek-harness/discussions) 提交反馈或 bug 报告。
-- 为你的插件仓库添加 [`dsh-plugin`](https://github.com/topics/dsh-plugin) 话题，便于被发现。
-- 欢迎加入 DeepSeek Harness 企微群：扫码添加企微小助手并填写入群问卷，完成后小助手会邀请你入群。
+这个确定性 demo 无需 RoboTwin 或 API key，即可运行完整的 agent 组合：
 
-<table>
-  <thead>
-    <tr>
-      <th align="center">企微小助手</th>
-      <th align="center">入群问卷</th>
-      <th align="center">微信公众号</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td align="center"><img src="https://cdn.deepseek.com/harness/readme/community-wecom-assistant.png" alt="DeepSeek Harness 企微小助手二维码" width="180" height="180"></td>
-      <td align="center"><a href="https://trtgsjkv6r.feishu.cn/share/base/form/shrcnIt5twSVdLGD52KJBckGCgg"><img src="https://cdn.deepseek.com/harness/readme/community-wecom-survey.png" alt="DeepSeek Harness 入群问卷二维码" width="180" height="180"></a></td>
-      <td align="center"><img src="https://cdn.deepseek.com/harness/readme/community-wechat-official-account.png" alt="DeepSeek Harness 团队微信公众号二维码" width="180" height="180"></td>
-    </tr>
-  </tbody>
-</table>
+```sh
+pnpm exec vitest run --config vitest.snapshot.config.ts examples/headless-agent/tests/embodied.snapshot.ts
+```
 
-## 参与贡献
+它验证语义工具序列和持久化事件，不代表真实模型轨迹。
 
-参见 [CONTRIBUTING.md](CONTRIBUTING.zh.md)。
+### 实时 RoboTwin
 
-## 开发
+请使用已有的 RoboTwin checkout 和对应的 Python 环境。CapTwin 不是需要另行安装的仓库：在本项目中，`captwin` 是连接 Harness Provider 与 RoboTwin 的 JSON-RPC bridge 名称。
 
-请先阅读[开发指南](docs/development.zh.md)与[架构文档](docs/architecture.zh.md)。
+在 RoboTwin 环境中安装 sidecar 依赖：
 
-面向 agent：请遵循 [AGENTS.md](AGENTS.md)。
+```sh
+export ROBOTWIN_ROOT=/path/to/RoboTwin
+export ROBOTWIN_PYTHON=/path/to/robotwin/python
+"$ROBOTWIN_PYTHON" -m pip install -r examples/robotwin-sidecar/requirements.txt
+```
+
+在一个终端中启动 sidecar：
+
+```sh
+"$ROBOTWIN_PYTHON" examples/robotwin-sidecar/server.py \
+  --root "$ROBOTWIN_ROOT" \
+  --scene place_empty_cup \
+  --task-config captwin_native_1 \
+  --seed 0 \
+  --sidecar-config examples/robotwin-sidecar/place_empty_cup.yml
+```
+
+在另一个终端中运行 agent：
+
+```sh
+export CAPTWIN_URL=http://127.0.0.1:8765
+export CAPTWIN_SCENE=place_empty_cup
+export DEEPSEEK_API_KEY=your_key
+node examples/headless-agent/embodied-run.mjs \
+  "Locate and grasp the cup."
+```
+
+当前实时 Provider 支持 RGB 采集、特权物体位姿、关节本体感知和语义抓取。每个 sidecar 进程只负责一个 RoboTwin scene。
+
+## 状态
+
+Embodied 包处于实验阶段，DeepSeek Harness 的标准 profile 不会加载它们。当前机器人动作接口只提供抓取和本体感知。
 
 ## 许可证
 
-[MIT](LICENSE)
-
-第三方依赖及其许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+[MIT](LICENSE)。第三方许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

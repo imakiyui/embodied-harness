@@ -498,6 +498,22 @@ Source: [`packages/llm/llm-retry/src/types.ts:9`](../packages/llm/llm-retry/src/
 
 Source: [`packages/llm/llm-retry/src/types.ts:11`](../packages/llm/llm-retry/src/types.ts)
 
+### `observation/*`
+
+<a id="observationcommitted--log-only"></a>
+
+#### `observation/committed` — log-only
+
+```ts persistence-catalog
+/**
+ * One RGB frame after its attachment object is durable. Readers reconstruct
+ * pixels from `ref`, never from this payload.
+ */
+'observation/committed': RgbCommitted
+```
+
+Source: [`packages/experimental/observation/src/types.ts:70`](../packages/experimental/observation/src/types.ts)
+
 ### `permission/*`
 
 <a id="permissionpreset--log-only"></a>
@@ -666,6 +682,41 @@ Source: [`packages/session/session-title/src/index.ts:100`](../packages/session/
 Types: [SessionTitleLlmRequestEventData](subsystems/session-title.md)
 
 Source: [`packages/session/session-title-llm/src/index.ts:43`](../packages/session/session-title-llm/src/index.ts)
+
+### `skill/*`
+
+<a id="skillcontact--log-only"></a>
+
+#### `skill/contact` — log-only
+
+```ts persistence-catalog
+/** Contact or slip detected inside a running skill. */
+'skill/contact': { skill: 'grasp'; target: string; kind: 'contact' | 'slip' }
+```
+
+Source: [`packages/experimental/robot/src/types.ts:42`](../packages/experimental/robot/src/types.ts)
+
+<a id="skillended--log-only"></a>
+
+#### `skill/ended` — log-only
+
+```ts persistence-catalog
+/** Semantic skill termination. */
+'skill/ended': { skill: 'grasp'; target: string; outcome: GraspOutcome }
+```
+
+Source: [`packages/experimental/robot/src/types.ts:44`](../packages/experimental/robot/src/types.ts)
+
+<a id="skillstarted--log-only"></a>
+
+#### `skill/started` — log-only
+
+```ts persistence-catalog
+/** Semantic skill start. Control-loop steps are not recorded. */
+'skill/started': { skill: 'grasp'; target: string }
+```
+
+Source: [`packages/experimental/robot/src/types.ts:40`](../packages/experimental/robot/src/types.ts)
 
 ### `step/*`
 
