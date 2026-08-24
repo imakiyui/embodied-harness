@@ -2,9 +2,9 @@
 
 [English](README.md) | 中文
 
-[主页](https://yanming03.github.io/content/blogs/embodied-harness/) · [架构](docs/subsystems/embodied.zh.md) · [包列表](packages/experimental/README.zh.md)
+[主页](https://yanming03.github.io/content/blogs/embodied-harness/) · [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · [DSH 架构](docs/architecture.zh.md) · [Cordis 入门](docs/cordis-primer.zh.md) · [Embodied 能力](docs/subsystems/embodied.zh.md)
 
-Embodied Harness 是面向机器人任务的插件化 agent harness（智能体框架）。它向模型提供少量语义工具，并将仿真器 API、感知实现和控制循环放在可替换的 Provider 中。
+Embodied Harness 是构建在 [DeepSeek Harness（DSH）](https://github.com/deepseek-ai/deepseek-harness)之上的机器人任务实验层。DSH 是开源的插件化 agent harness。Embodied Harness 向模型提供少量语义工具，并将仿真器 API、感知实现和控制循环放在可替换的 Provider 中。
 
 ## 特性
 
@@ -24,7 +24,52 @@ task -> semantic tools -> capability services -> provider
                                                  `-- RoboTwin sidecar -> RoboTwin
 ```
 
-Agent 在观测、物体和技能粒度上推理。相机访问、`get_pose`、抓取规划和控制器频率的步骤留在 Provider 内部。Embodied Harness 基于 vendored [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 插件架构扩展，不把其 agent loop（智能体循环）变成机器人控制循环。
+Agent 在观测、物体和技能粒度上推理。相机访问、`get_pose`、抓取规划和控制器频率的步骤留在 Provider 内部。Embodied Harness 通过 DSH 已有的插件服务扩展能力，不把 agent loop（智能体循环）变成机器人控制循环。
+
+## 接入 DSH
+
+Embodied Harness 与 DSH 共用 Cordis 运行时、插件生命周期、模型 Provider、工具注册表、attachment 存储和持久 session log。DSH 组合保留原有模型、agent、session 和 UI 插件；Embodied 插件增加 `ctx.observations`、`ctx.objectPose`、`ctx.robot`、对应的模型工具，以及所选世界的 Provider。
+
+在已经提供工具、session 和 attachment 的 DSH 组合中，挂载以下插件即可加入实时 RoboTwin 世界：
+
+```yaml
+- id: captwin-bridge
+  name: '@deepseek-ai/dsh-experimental-captwin-bridge'
+  config:
+    endpoint: !!js process.env.CAPTWIN_URL
+    scene: !!js process.env.CAPTWIN_SCENE
+    timeoutMs: 30000
+- id: observation-captwin
+  name: '@deepseek-ai/dsh-experimental-observation-captwin'
+  config:
+    defaultSensorId: wrist-rgb
+- id: tool-observation
+  name: '@deepseek-ai/dsh-experimental-tool-observation'
+- id: object-pose-captwin
+  name: '@deepseek-ai/dsh-experimental-object-pose-captwin'
+- id: tool-object-pose
+  name: '@deepseek-ai/dsh-experimental-tool-object-pose'
+- id: robot-captwin
+  name: '@deepseek-ai/dsh-experimental-robot-captwin'
+- id: tool-robot
+  name: '@deepseek-ai/dsh-experimental-tool-robot'
+```
+
+[`examples/headless-agent/embodied.cordis.yml`](examples/headless-agent/embodied.cordis.yml) 是完整可运行的组合。它复用 DSH 的 agent spine、DeepSeek 模型 Provider、session persistence 和 attachment Provider，再加入上述插件。[DSH 架构文档](docs/architecture.zh.md)介绍 profile 组合，[Cordis 入门](docs/cordis-primer.zh.md)介绍插件配置和生命周期。
+
+当前仓库在源码和组合层面实现了无缝接入：无需 fork agent loop，也不需要第二套 harness。Embodied 包目前仍是私有 experimental workspace，尚未作为独立 npm 包发布，也不会被标准 DSH profile 默认加载。现阶段应直接使用本仓库及其组合文件，不能将上述包名理解为可安装进任意 DSH 发布版的外部包。
+
+## RoboTwin 实证
+
+同一个语义程序分别在录制 fixture、仿真 fixture 和未修改源码的 RoboTwin 上运行，三种世界产生了相同的语义 session journal；RoboTwin 运行测得杯子发生物理抬升。
+
+![同一个语义程序运行在录制、仿真和 RoboTwin 三种世界上](docs/assets/embodied/naturality-system.png)
+
+下面是实时 RoboTwin 相机画面：左侧为执行前，右侧为 `execute_grasp` 后物体被机器人夹持。手机被抬升 0.078302 m，第二个场景中的易拉罐被抬升 0.081782 m。这些图片证明抓取和抬升，不代表已经完成放置任务。
+
+![RoboTwin 将手机放到支架任务的语义抓取前后画面](docs/assets/embodied/robotwin-place-phone-stand.png)
+
+![RoboTwin 将易拉罐放入篮子任务的语义抓取前后画面](docs/assets/embodied/robotwin-place-can-basket.png)
 
 ## 安装
 
@@ -66,7 +111,7 @@ pnpm exec vitest run --config vitest.snapshot.config.ts examples/headless-agent/
 
 ### 实时 RoboTwin
 
-请使用已有的 RoboTwin checkout 和对应的 Python 环境。CapTwin 不是需要另行安装的仓库：在本项目中，`captwin` 是连接 Harness Provider 与 RoboTwin 的 JSON-RPC bridge 名称。
+请使用已有的 RoboTwin checkout 和对应的 Python 环境。Captwin 不是需要另行安装的仓库：在本项目中，`captwin` 是连接 Harness Provider 与 RoboTwin 的 JSON-RPC bridge 名称。
 
 在 RoboTwin 环境中安装 sidecar 依赖：
 
@@ -102,6 +147,10 @@ node examples/headless-agent/embodied-run.mjs \
 ## 状态
 
 Embodied 包处于实验阶段，DeepSeek Harness 的标准 profile 不会加载它们。当前机器人动作接口只提供抓取和本体感知。
+
+## 上游项目
+
+Embodied Harness 构建于 [DeepSeek Harness（DSH）](https://github.com/deepseek-ai/deepseek-harness)之上，引用本项目时也应引用 DSH。DSH 提供了这里使用的 agent 运行时、插件系统、模型集成、session 基础设施和 UI。
 
 ## 许可证
 

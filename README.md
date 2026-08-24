@@ -2,9 +2,9 @@
 
 English | [中文](README.zh.md)
 
-[Homepage](https://yanming03.github.io/content/blogs/embodied-harness/) · [Architecture](docs/subsystems/embodied.md) · [Packages](packages/experimental/README.md)
+[Homepage](https://yanming03.github.io/content/blogs/embodied-harness/) · [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · [DSH architecture](docs/architecture.md) · [Cordis primer](docs/cordis-primer.md) · [Embodied capabilities](docs/subsystems/embodied.md)
 
-Embodied Harness is a plugin-based agent harness for robot tasks. It gives the model a small set of semantic tools and keeps simulator APIs, perception implementations, and control loops behind replaceable providers.
+Embodied Harness is an experimental robot-task layer built on [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness), an open-source, plugin-composed agent harness. It gives the model a small set of semantic tools and keeps simulator APIs, perception implementations, and control loops behind replaceable providers.
 
 ## Features
 
@@ -24,7 +24,52 @@ task -> semantic tools -> capability services -> provider
                                                  `-- RoboTwin sidecar -> RoboTwin
 ```
 
-The agent reasons at observation, object, and skill granularity. Camera access, `get_pose`, grasp planning, and controller-rate steps remain inside providers. Embodied Harness extends the vendored [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) plugin architecture without turning its agent loop into a robot control loop.
+The agent reasons at observation, object, and skill granularity. Camera access, `get_pose`, grasp planning, and controller-rate steps remain inside providers. Embodied Harness extends DSH through its existing plugin services without turning the agent loop into a robot control loop.
+
+## DSH integration
+
+Embodied Harness uses the same Cordis runtime, plugin lifecycle, model providers, tool registry, attachment storage, and durable session log as DSH. A DSH composition keeps its model, agent, session, and UI plugins; the Embodied plugins add `ctx.observations`, `ctx.objectPose`, `ctx.robot`, their model-facing tools, and a provider for the selected world.
+
+To add the live RoboTwin world to a DSH composition that already provides tools, sessions, and attachments, mount these plugins:
+
+```yaml
+- id: captwin-bridge
+  name: '@deepseek-ai/dsh-experimental-captwin-bridge'
+  config:
+    endpoint: !!js process.env.CAPTWIN_URL
+    scene: !!js process.env.CAPTWIN_SCENE
+    timeoutMs: 30000
+- id: observation-captwin
+  name: '@deepseek-ai/dsh-experimental-observation-captwin'
+  config:
+    defaultSensorId: wrist-rgb
+- id: tool-observation
+  name: '@deepseek-ai/dsh-experimental-tool-observation'
+- id: object-pose-captwin
+  name: '@deepseek-ai/dsh-experimental-object-pose-captwin'
+- id: tool-object-pose
+  name: '@deepseek-ai/dsh-experimental-tool-object-pose'
+- id: robot-captwin
+  name: '@deepseek-ai/dsh-experimental-robot-captwin'
+- id: tool-robot
+  name: '@deepseek-ai/dsh-experimental-tool-robot'
+```
+
+[`examples/headless-agent/embodied.cordis.yml`](examples/headless-agent/embodied.cordis.yml) is the complete runnable composition. It reuses the DSH agent spine, DeepSeek model provider, session persistence, and attachment provider, then adds the plugins above. The [DSH architecture guide](docs/architecture.md) explains profile composition, and the [Cordis primer](docs/cordis-primer.md) explains plugin configuration and lifecycle.
+
+This integration is seamless at source and composition level in this repository: no agent-loop fork or second harness is required. The Embodied packages are currently private experimental workspaces, are not published as standalone npm packages, and are not included in standard DSH profiles. Use this checkout and the supplied composition today; do not expect these package names to install into an arbitrary released DSH checkout yet.
+
+## RoboTwin evidence
+
+The same semantic program was replayed against a recorded fixture, a simulator fixture, and an unmodified RoboTwin source checkout. All three produced the same semantic session journal; the RoboTwin run measured a physical cup lift.
+
+![One semantic program running against recorded, simulated, and RoboTwin worlds](docs/assets/embodied/naturality-system.png)
+
+Live RoboTwin camera frames show the object before execution on the left and held by the robot after `execute_grasp` on the right. The phone was lifted by 0.078302 m, and a second scene lifted the can by 0.081782 m. These images demonstrate grasp and lift, not completion of the placement tasks.
+
+![RoboTwin place-phone-on-stand run before and after semantic grasp](docs/assets/embodied/robotwin-place-phone-stand.png)
+
+![RoboTwin place-can-in-basket run before and after semantic grasp](docs/assets/embodied/robotwin-place-can-basket.png)
 
 ## Install
 
@@ -62,7 +107,7 @@ It verifies the semantic tool sequence and persisted events; it is not a real-mo
 
 ### Live RoboTwin
 
-Use an existing RoboTwin checkout and its Python environment. CapTwin is not a separate installation: in this repository, `captwin` names the JSON-RPC bridge between Harness providers and RoboTwin.
+Use an existing RoboTwin checkout and its Python environment. Captwin is not a separate installation: in this repository, `captwin` names the JSON-RPC bridge between Harness providers and RoboTwin.
 
 Install the sidecar dependencies in the RoboTwin environment:
 
@@ -98,6 +143,10 @@ The current live provider supports RGB capture, privileged object pose, joint pr
 ## Status
 
 Embodied packages are experimental and are not loaded by the standard DeepSeek Harness profiles. The current robot action surface is intentionally limited to grasp and proprioception.
+
+## Upstream
+
+Embodied Harness is built on and should be referenced together with [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness). DSH provides the agent runtime, plugin system, model integration, session infrastructure, and UI used here.
 
 ## License
 
